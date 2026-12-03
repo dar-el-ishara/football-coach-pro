@@ -413,7 +413,32 @@ V.loads=()=>{const days=[];for(let i=6;i>=0;i--)days.push(daysAgo(i));const w=da
  <div class="card"><h3>أعلى اللاعبين حملا هذا الأسبوع</h3>${per.length?per.map(x=>`<div class="item"><span><b>${esc(x.p.name)}</b><div class="mut">${x.au} AU${x.last?` · نوم ${x.last.sleep||'?'}/10 · تعب ${x.last.fatigue||'?'}/5 · ألم ${x.last.pain||'?'}/5`:''}</div></span><a class="btn sm sec" href="#/player/${x.p.id}">فتح</a></div>`).join(''):'<p class="mut">لا أحمال مسجلة هذا الأسبوع.</p>'}</div>`})()}
  <div class="card"><h3>التخطيط</h3><div class="row"><select id="pt1">${opts([['prep','إعداد'],['comp','منافسات'],['trans','انتقال']])}</select><input id="pt2" placeholder="هدف الدورة (Mesocycle)"><button class="fit" onclick="if(!pt2.value)return;DB.plans.push({id:uid('pl'),phase:pt1.value,goal:pt2.value,date:today(),done:false});save();V.loads()">إضافة</button></div>
  ${DB.plans.map(p=>`<div class="item"><span>${{prep:'إعداد',comp:'منافسات',trans:'انتقال'}[p.phase]}: ${esc(p.goal)} <span class="mut">${p.date}</span></span><span><button class="sm sec" onclick="by('plans','${p.id}').done=!by('plans','${p.id}').done;save();V.loads()">${p.done?'✅':'⬜'}</button> <button class="sm red" onclick="del('plans','${p.id}');V.loads()">✕</button></span></div>`).join('')}
- <p class="mut">التخطيط الكامل Macro/Meso/Micro بتقويم شهري غير مبني بعد (المرحلة 7).</p></div>`};
+ <p class="mut">التخطيط الكامل Macro/Meso/Micro بتقويم شهري غير مبني بعد (المرحلة 7).</p></div>
+ <div class="card"><h3>قالب أسبوعي: توليد حصص مسودة</h3><p class="mut">يولّد حصصا مسودة من مكتبتك لأيام التدريب في الأيام السبعة القادمة، مع تخفيف مقترح قرب يوم المباراة. راجع كل حصة وعدّلها قبل الاعتماد.</p><div class="row"><select id="wa">${opts(AGE_GROUPS.map(g=>[g.id,g.name]))}</select><input id="wd" type="number" value="75" style="max-width:90px" title="المدة بالدقائق"><select id="wmd"><option value="">بلا مباراة هذا الأسبوع</option>${opts([6,0,1,2,3,4,5].map(d=>[d,WD[d]]))}</select></div><div class="row" style="flex-wrap:wrap">${[6,0,1,2,3,4,5].map(d=>`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="wdy" value="${d}">${WD[d]}</label>`).join('')}</div><div id="wprev"></div><div class="row"><button class="sec" onclick="weekPreview()">معاينة</button><button onclick="weekGen()">إنشاء الحصص المسودة</button></div></div>`};
+const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function weekPlan(){const md=$('#wmd').value===''?null:+$('#wmd').value;const days=[...document.querySelectorAll('.wdy:checked')].map(c=>+c.value);const out=[];
+ for(let i=0;i<7;i++){const dt=new Date();dt.setDate(dt.getDate()+i);const wd=dt.getDay();if(!days.includes(wd))continue;const ds=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+  let goal='tech',note='حمل متوسط',skip=0;
+  if(md!==null){let mi=-1;for(let j=0;j<7;j++){const m2=new Date();m2.setDate(m2.getDate()+j);if(m2.getDay()===md){mi=j;break}}
+   const d1=mi-i,d2=mi+7-i;const diff=Math.abs(d1)<=Math.abs(d2)?d1:d2;
+   if(diff===0){skip=1;note='يوم المباراة - لا حصة'}
+   else if(diff===-1){skip=1;note='بعد المباراة مباشرة: تعافي - لا حصة'}
+   else if(diff===1){goal='tac';note='المباراة -1: تكتيك خفيف، حمل منخفض'}
+   else if(diff===2){goal='tech';note='المباراة -2: مهاري متوسط'}
+   else{goal=i%2?'phys':'tac';note='بعيد عن المباراة: حمل أعلى'}}
+  out.push({date:ds,wd,goal,note,skip})}
+ return out}
+window.weekPreview=()=>{const P=weekPlan();$('#wprev').innerHTML=P.length?P.map(p=>`<div class="item"><span>${p.date} · ${WD[p.wd]}</span><span class="mut">${p.skip?'⏭ '+p.note:CATS[p.goal]+' · '+p.note}</span></div>`).join(''):'<p class="mut">اختر أيام التدريب أولا.</p>'};
+function buildItems(a,g,D){const pool=f=>DB.drills.filter(d=>d.ages.includes(a)&&f(d));const used=new Set();
+ const take=f=>{const p=pool(f).filter(d=>!used.has(d.id));const x=p.length?p[Math.floor(Math.random()*p.length)]:null;if(x)used.add(x.id);return x};
+ const items=[];const wd=take(d=>d.sec==='warm');if(wd)items.push({sec:'warm',did:wd.id});
+ const m1=take(d=>(d.cat===g||d.sec===g)&&d.sec!=='warm'&&d.sec!=='close');if(m1)items.push({sec:m1.sec,did:m1.id});
+ const m2=take(d=>(d.cat===g||d.sec===g||d.sec==='tech')&&d.sec!=='warm'&&d.sec!=='close');if(m2)items.push({sec:m2.sec,did:m2.id});
+ if(a!=='a3'&&g!=='phys'){const cl=take(d=>d.sec==='close');if(cl)items.push({sec:'close',did:cl.id})}
+ const w={warm:.15,tech:.3,tac:.3,phys:.25,close:.25};const tot=items.reduce((s,i)=>s+w[i.sec],0);let left=D;items.forEach((i,k)=>{i.min=k===items.length-1?left:Math.round(D*w[i.sec]/tot);left-=i.min});return items}
+window.weekGen=()=>{const P=weekPlan().filter(p=>!p.skip);if(!P.length)return toast('لا أيام تدريب صالحة - راجع المعاينة');const a=$('#wa').value,D=+$('#wd').value||75;let n=0;
+ P.forEach(p=>{const items=buildItems(a,p.goal,D);if(!items.length)return;DB.sessions.push({id:uid('s'),title:`${CATS[p.goal]} — ${ag(a).name} (${WD[p.wd]})`,age:a,n:'',goal:p.goal,dur:D,space:'',phase:'',note:p.note+' — مسودة من القالب الأسبوعي، راجعها',date:p.date,items,done:false});n++});
+ save();toast('أنشئت '+n+' حصة مسودة');location.hash='#/sessions'};
 V.tests=()=>{app.innerHTML=`<div class="warn">لا توجد معايير تصنيف ثابتة: القيم تُسجَّل وتُقارن بتاريخ اللاعب نفسه. المراجع العلمية للاختبارات تحتاج إضافة.</div>`+TESTS.map(t=>`<div class="card"><h3>${t.ar} <span class="mut" style="direction:ltr">${t.en}</span></h3><p><b>الهدف:</b> ${t.goal}<br><b>الأدوات:</b> ${t.gear}<br><b>المساحة:</b> ${t.space}<br><b>البروتوكول:</b> ${t.protocol}<br><b>أخطاء تؤثر:</b> ${t.errors.join('، ')}<br><b>إعادة الاختبار:</b> ${t.retest}<br><b>حدود التفسير:</b> ${t.limits}</p><button onclick="testForm('${t.id}')">تسجيل نتيجة (${t.unit})</button></div>`).join('')};
 window.testForm=tid=>{modal(`<h3>تسجيل نتيجة</h3><label>اللاعب</label><select id="tp">${opts(DB.players.map(p=>[p.id,p.name]))}</select><label>التاريخ</label><input id="td" type="date" value="${today()}"><label>النتيجة</label><input id="tv" type="number" step=".01"><button onclick="if(!tp.value||tv.value==='')return toast('اللاعب والنتيجة مطلوبان');DB.testResults.push({id:uid('tr'),pid:tp.value,tid:'${tid}',date:td.value,val:+tv.value});save();this.closest('.modal').remove();toast('تم')">حفظ</button>`)};
 const EVT=[['pass_ok','تمريرة ناجحة'],['pass_bad','تمريرة فاشلة'],['shot','تسديدة'],['shot_on','على المرمى'],['goal','هدف'],['lost','فقدان كرة'],['won','استعادة كرة'],['press','ضغط ناجح'],['tacerr','خطأ تكتيكي'],['chance','فرصة خلقناها']];
