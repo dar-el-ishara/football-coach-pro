@@ -641,3 +641,40 @@ const X={
 };
 if(window.DEEP_LESSONS)for(const k in X){const d=DEEP_LESSONS[k];if(!d){console.error('missing lesson '+k);continue}d.secs=(d.secs||[]).concat(X[k].secs);d.terms=(d.terms||[]).concat(X[k].terms);d.src=(d.src||'')+X[k].src}
 })();
+// رسوم خطوات التمارين: رسم تخطيطي يولَّده التطبيق من نص كل خطوة (بدون إنترنت، بدون صور خارجية)
+window.stepArt=function(d,i){
+ const steps=d.steps||[],t=steps[i]||'',all=steps.slice(0,i+1).join(' ')+' '+(d.gear||'')+' '+(d.setup||'');
+ let h=0;for(const c of (d.id||'x')+i)h=(h*31+c.charCodeAt(0))>>>0;
+ const r=n=>{h=(h*1103515245+12345)>>>0;return (h>>>8)%n};
+ const W=300,H=170,has=(s,re)=>re.test(s);
+ const goal=has(all,/مرمى|مرميين|هدف|تسجيل|تسديد/)&&!has(all,/حصيرة/)||d.cat==='gk';
+ const cones=has(all,/قمع|أقماع|قمعين|مربع|صندوق|بوابة/);
+ const square=has(all,/مربع|صندوق|مربعا/);
+ const nA=(t.match(/(\d+)\s*(?:لاعب|مهاجم)/)||[])[1]|0||(has(t,/زميل|ثنائي|لاعبان|لاعبين/)?2:has(all,/فريق|مجموعة|لاعبون/)?4:2);
+ const nD=has(t,/مدافع|مطارد|خصم/)||has(all,/مدافع|مطارد/)&&i>0?(has(t,/مدافعان|مدافعين|مطاردين/)?2:1):0;
+ let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:340px;display:block;border-radius:10px;background:#0f1d3d;border:1px solid #243764">`;
+ s+=`<defs><marker id="a${i}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f5c04a"/></marker></defs>`;
+ s+=`<rect x="8" y="8" width="${W-16}" height="${H-16}" rx="6" fill="none" stroke="#ff8a1f" stroke-opacity=".45" stroke-width="2"/><line x1="${W/2}" y1="8" x2="${W/2}" y2="${H-8}" stroke="#ff8a1f" stroke-opacity=".2"/><circle cx="${W/2}" cy="${H/2}" r="22" fill="none" stroke="#ff8a1f" stroke-opacity=".2"/>`;
+ if(goal){s+=`<rect x="${W-18}" y="${H/2-22}" width="10" height="44" fill="none" stroke="#f5c04a" stroke-width="3"/>`;if(has(all,/مرميين|مرمى صغير|مرميان/))s+=`<rect x="8" y="${H/2-22}" width="10" height="44" fill="none" stroke="#f5c04a" stroke-width="3"/>`}
+ const pts=[];
+ if(cones){let cs=[];
+  if(square){cs=[[90,40],[210,40],[210,130],[90,130]]}
+  else if(has(all,/صف|متعرج|راوغ|مراوغ|بين الأقماع/)){for(let k=0;k<5;k++)cs.push([60+k*45,k%2?78:98])}
+  else cs=[[70,50],[230,50],[70,120],[230,120]];
+  cs.forEach(c=>s+=`<path d="M${c[0]},${c[1]-7} L${c[0]-6},${c[1]+5} L${c[0]+6},${c[1]+5} Z" fill="#ff8a1f"/>`);
+  if(square)pts.push(...cs);else pts.push(...cs)}
+ const A=[];
+ if(square||(cones&&nA>=3)){const base=square?[[90,40],[210,40],[210,130],[90,130]]:[[70,85],[130,50],[130,120],[190,85],[230,50],[230,120]];for(let k=0;k<Math.min(nA,base.length);k++)A.push(square?[base[k][0]+(base[k][0]<150?16:-16),base[k][1]+(base[k][1]<85?16:-16)]:[base[k][0]+r(8),base[k][1]+r(8)])}
+ else for(let k=0;k<Math.min(Math.max(nA,2),6);k++)A.push([50+k*(200/Math.max(nA-1,1))%210+r(14),55+(k%2)*60+r(14)]);
+ A.forEach((p,k)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="#ff8a1f" stroke="#fff3" stroke-width="2"/>`);
+ const D=[];for(let k=0;k<nD;k++){const p=[(A[0]?A[0][0]:60)+60+r(30)+k*30,(A[0]?A[0][1]:80)+(k?25:-5)+r(10)];D.push(p);s+=`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="#ef4444" stroke="#fff3" stroke-width="2"/>`}
+ if(has(t,/حارس/)||d.cat==='gk')s+=`<rect x="${W-52}" y="${H/2-9}" width="16" height="18" rx="3" fill="#f5c04a"/>`;
+ const a0=A[0]||[60,80],a1=A[1]||[a0[0]+90,a0[1]];
+ if(has(t,/مرر|تمرير|يمرر|مرّر/))s+=`<line x1="${a0[0]+10}" y1="${a0[1]}" x2="${a1[0]-12}" y2="${a1[1]}" stroke="#f5c04a" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#a${i})"/>`;
+ if(has(t,/راوغ|مراوغ|دور|التف|يلتف/)&&pts.length>2){s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f5c04a" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#a${i})"/>`}
+ else if(has(t,/اجر|جري|تسارع|سرع|انطلق|اركض|هرول|يتقدم|يتحرك/))s+=`<line x1="${a0[0]+10}" y1="${a0[1]+16}" x2="${a0[0]+95}" y2="${a0[1]+16}" stroke="#f5c04a" stroke-width="3" marker-end="url(#a${i})"/>`;
+ if(has(t,/سدد|تسديد|يسجل|هدف/)&&goal)s+=`<line x1="${a0[0]+10}" y1="${a0[1]}" x2="${W-24}" y2="${H/2}" stroke="#f5c04a" stroke-width="3" marker-end="url(#a${i})"/>`;
+ if(has(t,/تبديل|بدّل|تبادل|يتبدل/))s+=`<path d="M${a0[0]},${a0[1]-16} q20,-18 40,0" fill="none" stroke="#f5c04a" stroke-width="2" marker-end="url(#a${i})"/>`;
+ s+=`<circle cx="${a0[0]+13}" cy="${a0[1]-4}" r="4" fill="#fff"/>`;
+ s+=`<circle cx="24" cy="24" r="12" fill="#ff8a1f"/><text x="24" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#1a0d00" font-family="Arial">${i+1}</text></svg>`;
+ return s};
