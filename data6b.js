@@ -678,3 +678,73 @@ window.stepArt=function(d,i){
  s+=`<circle cx="${a0[0]+13}" cy="${a0[1]-4}" r="4" fill="#fff"/>`;
  s+=`<circle cx="24" cy="24" r="12" fill="#ff8a1f"/><text x="24" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#1a0d00" font-family="Arial">${i+1}</text></svg>`;
  return s};
+// أنيميشن التمرين: SVG + SMIL يعمل أوفلاين، تتحرك العناصر خطوة بخطوة بحسب نص الخطوات
+window.drillAnim=function(d,uid){
+ const steps=d.steps||[];if(!steps.length)return '';
+ const n=steps.length,has=(s,re)=>re.test(s),all=steps.join(' ')+' '+(d.gear||'')+' '+(d.setup||'');
+ const W=300,H=170;let h=0;for(const c of (d.id||'x'))h=(h*31+c.charCodeAt(0))>>>0;
+ const r=m=>{h=(h*1103515245+12345)>>>0;return (h>>>8)%m};
+ const goal=(has(all,/مرمى|مرميين|هدف|تسجيل|تسديد/)&&!has(all,/حصيرة/))||d.cat==='gk';
+ const twoGoals=has(all,/مرميين|مرميان/);
+ const cones=has(all,/قمع|أقماع|قمعين|مربع|صندوق|بوابة/),square=has(all,/مربع|صندوق|مربعا/);
+ let cs=[];
+ if(cones){if(square)cs=[[90,40],[210,40],[210,130],[90,130]];
+  else if(has(all,/صف|متعرج|راوغ|مراوغ|بين الأقماع/)){for(let k=0;k<5;k++)cs.push([60+k*45,k%2?78:98])}
+  else cs=[[70,50],[230,50],[70,120],[230,120]]}
+ const m=all.match(/(\d+)\s*(?:لاعب|مهاجم)/);let nA=m?+m[1]:(has(all,/زميل|ثنائي|لاعبان|لاعبين/)?2:has(all,/فريق|مجموعة|لاعبون/)?4:2);nA=Math.min(Math.max(nA,2),5);
+ const nD=has(all,/مدافع|مطارد|خصم/)?(has(all,/مدافعان|مدافعين|مطاردين/)?2:1):0;
+ let A=[];
+ if(square){const b=[[106,56],[194,56],[194,114],[106,114]];for(let k=0;k<Math.min(nA,4);k++)A.push(b[k])}
+ else for(let k=0;k<nA;k++)A.push([50+Math.round(k*(190/Math.max(nA-1,1))),55+(k%2)*58+r(10)]);
+ const D=[];for(let k=0;k<nD;k++)D.push([A[0][0]+80+k*30,A[0][1]+(k?26:-4)]);
+ const gx=W-24,gy=H/2,gk=has(all,/حارس/)||d.cat==='gk';
+ // مسارات: كل ممثل = قائمة نقاط (زمن 0..1, x, y)
+ const T=0.9,tr=[],P=A.map(p=>[p.slice()]),B=[[A[0][0]+13,A[0][1]-4]],Dd=D.map(p=>[p.slice()]),tl=[0];
+ let holder=0,bx=B[0][0],by=B[0][1];const pos=A.map(p=>p.slice()),dpos=D.map(p=>p.slice());
+ const push=(arr,t,x,y)=>arr.push([t,x,y]);
+ const acts=[A.map((p,i)=>[[0,p[0],p[1]]]),[[[0,bx,by]]],D.map((p,i)=>[[0,p[0],p[1]]])];
+ const AP=acts[0],BP=acts[1][0],DP=acts[2];
+ for(let k=0;k<n;k++){
+  const t=steps[k],t0=k/n*T,t1=(k+1)/n*T,tm=t0+(t1-t0)*.7;
+  const mv=[];// نقاط الحامل داخل الخطوة
+  const hp=pos[holder];let nx=hp[0],ny=hp[1],ballTo=null,swapTo=null;
+  if(has(t,/راوغ|مراوغ|يلتف|التف|دور/)&&cs.length>2){for(const c of cs)mv.push([c[0]+(square?0:0),c[1]+14]);mv.push([hp[0],hp[1]])}
+  else if(has(t,/اجر|جري|تسارع|سرع|انطلق|اركض|هرول|يتقدم|يتحرك/)){nx=Math.min(hp[0]+90,gx-50);mv.push([nx,ny])}
+  if(!mv.length&&has(t,/كرة|الكرة|لمس|دحرج|حرك|يلعب|ضرب|ركل|استلم|يستلم/)&&!has(t,/مرر|تمرير|سدد|تسديد/)){const o=14;mv.push([hp[0]+o,hp[1]-o/2],[hp[0]+o*1.6,hp[1]+o/2],[hp[0],hp[1]+o],[hp[0]-o/2,hp[1]])}
+  if(has(t,/مرر|تمرير|يمرر|مرّر/)&&nA>1){const to=(holder+1)%nA;ballTo=[pos[to][0]+13,pos[to][1]-4];swapTo=to}
+  if(has(t,/سدد|تسديد|يسجل/)&&goal)ballTo=[gx-6,gy];
+  // الحامل
+  const hpArr=AP[holder];
+  if(mv.length){const seg=(tm-t0)/mv.length;mv.forEach((q,i)=>{push(hpArr,t0+seg*(i+1),q[0],q[1]);if(i===mv.length-1){pos[holder]=[q[0],q[1]]}});}
+  else{}
+  // الكرة
+  if(mv.length){const cur=pos[holder];
+   // الكرة تتبع الحامل
+   const seg=(tm-t0)/mv.length;mv.forEach((q,i)=>push(BP,t0+seg*(i+1),q[0]+13,q[1]-4));bx=cur[0]+13;by=cur[1]-4}
+  if(ballTo){push(BP,tm,ballTo[0],ballTo[1]);bx=ballTo[0];by=ballTo[1];if(swapTo!==null&&!has(t,/سدد|تسديد/))holder=swapTo}
+  // الجميع يثبت نهاية الخطوة
+  AP.forEach((arr,i)=>{if(!(i===holder&&false))push(arr,t1,pos[i][0],pos[i][1])});
+  push(BP,t1,bx,by);
+  // المدافعون يقتربون من الكرة بعد الخطوة الأولى
+  DP.forEach((arr,i)=>{const dx=dpos[i][0],dy=dpos[i][1];const nx2=dx+(pos[holder][0]+34+i*26-dx)*(k>0?.5:0),ny2=dy+((pos[holder][1]+(i?20:-6))-dy)*(k>0?.5:0);dpos[i]=[nx2,ny2];push(arr,tm,nx2,ny2);push(arr,t1,nx2,ny2)});
+ }
+ const fin=(arr)=>{const a=arr.slice().sort((x,y)=>x[0]-y[0]);if(a[a.length-1][0]<1)a.push([1,a[a.length-1][1],a[a.length-1][2]]);return a};
+ const anim=(arr,idp)=>{const a=fin(arr);const kt=a.map(q=>q[0].toFixed(3)).join(';');return `<animate attributeName="${idp[0]}" values="${a.map(q=>q[1].toFixed(1)).join(';')}" keyTimes="${kt}" dur="${n*3.4}s" repeatCount="indefinite"/><animate attributeName="${idp[1]}" values="${a.map(q=>q[2].toFixed(1)).join(';')}" keyTimes="${kt}" dur="${n*3.4}s" repeatCount="indefinite"/>`};
+ let s=`<svg id="${uid}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:420px;display:block;border-radius:12px;background:#0f1d3d;border:1px solid #243764">`;
+ s+=`<rect x="8" y="8" width="${W-16}" height="${H-16}" rx="6" fill="none" stroke="#ff8a1f" stroke-opacity=".45" stroke-width="2"/><line x1="${W/2}" y1="8" x2="${W/2}" y2="${H-8}" stroke="#ff8a1f" stroke-opacity=".2"/><circle cx="${W/2}" cy="${H/2}" r="22" fill="none" stroke="#ff8a1f" stroke-opacity=".2"/>`;
+ if(goal){s+=`<rect x="${W-18}" y="${H/2-22}" width="10" height="44" fill="none" stroke="#f5c04a" stroke-width="3"/>`;if(twoGoals)s+=`<rect x="8" y="${H/2-22}" width="10" height="44" fill="none" stroke="#f5c04a" stroke-width="3"/>`}
+ cs.forEach(c=>s+=`<path d="M${c[0]},${c[1]-7} L${c[0]-6},${c[1]+5} L${c[0]+6},${c[1]+5} Z" fill="#ff8a1f"/>`);
+ if(gk)s+=`<rect x="${W-52}" y="${H/2-9}" width="16" height="18" rx="3" fill="#f5c04a"><animate attributeName="y" values="${H/2-9};${H/2-24};${H/2+6};${H/2-9}" dur="${n*3.4/2}s" repeatCount="indefinite"/></rect>`;
+ D.forEach((p,i)=>s+=`<circle r="9" fill="#ef4444" stroke="#ffffff55" stroke-width="2" cx="${p[0]}" cy="${p[1]}">${anim(DP[i],['cx','cy'])}</circle>`);
+ A.forEach((p,i)=>s+=`<circle r="9" fill="#ff8a1f" stroke="#ffffff55" stroke-width="2" cx="${p[0]}" cy="${p[1]}">${anim(AP[i],['cx','cy'])}</circle>`);
+ s+=`<circle r="4.5" fill="#fff" cx="${B[0][0]}" cy="${B[0][1]}">${anim(BP,['cx','cy'])}</circle></svg>`;
+ return s};
+window.mountAnim=function(d,boxId){
+ const box=document.getElementById(boxId);if(!box)return;const n=(d.steps||[]).length;if(!n)return;
+ box.innerHTML=`<div id="${boxId}_s"></div><div id="${boxId}_c" style="margin:8px 0;min-height:44px"></div><div class="row"><button class="sm sec" id="${boxId}_p">إيقاف مؤقت</button></div>`;
+ document.getElementById(boxId+'_s').innerHTML=drillAnim(d,boxId+'_svg');
+ const svg=document.getElementById(boxId+'_svg'),cap=document.getElementById(boxId+'_c'),pb=document.getElementById(boxId+'_p');
+ let paused=false;pb.onclick=()=>{paused=!paused;paused?svg.pauseAnimations():svg.unpauseAnimations();pb.textContent=paused?'تشغيل':'إيقاف مؤقت'};
+ const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ const tick=()=>{if(!document.getElementById(boxId+'_svg')){clearInterval(iv);return}const t=svg.getCurrentTime(),k=Math.floor((t%(n*3.4))/3.4);cap.innerHTML=`<b style="color:var(--or)">الخطوة ${k+1} من ${n}:</b> ${esc(d.steps[k])}`};
+ const iv=setInterval(tick,300);tick()};
