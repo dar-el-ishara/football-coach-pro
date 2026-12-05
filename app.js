@@ -31,7 +31,7 @@ const daysAgo=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
 const daysAhead=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
 /* الراوتر */
 const ic=p=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
-const NAV=[['home',ic('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'),'الرئيسية'],['sessions',ic('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="M8 10h8M8 14h8M8 18h5"/>'),'الحصص'],['drills',ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>'),'التمارين'],['board',ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/>'),'اللوحة'],['players',ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.5c3 .3 5 2.4 5 5.5"/>'),'اللاعبون'],['more',ic('<path d="M4 7h16M4 12h16M4 17h16"/>'),'المزيد']];
+const NAV=[['home',ic('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'),'الرئيسية'],['sessions',ic('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="M8 10h8M8 14h8M8 18h5"/>'),'الحصص'],['drills',ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>'),'التمارين'],['players',ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.5c3 .3 5 2.4 5 5.5"/>'),'اللاعبون'],['more',ic('<path d="M4 7h16M4 12h16M4 17h16"/>'),'المزيد']];
 const V={};
 function route(){
   const h=(location.hash||'#/home').slice(2).split('/');const r=h[0]||'home';
@@ -50,15 +50,16 @@ V.home=()=>{
   const ps=new Set(DB.loads.filter(l=>l.date>=daysAgo(3)&&l.fatigue>=8).map(l=>l.pid));ps.forEach(id=>alerts.push(`تعب مرتفع: ${esc((by('players',id)||{}).name||'')}`));
   if(A.length)P.filter(p=>!A.some(a=>a.pid===p.id&&a.date>=daysAgo(14))).forEach(p=>alerts.push('لا حضور مسجل منذ 14 يوما: '+esc(p.name)));
   const mx=Math.max(1,...wk.map(w=>w.v));
+  const hasData=P.length>0||DB.sessions.length>0||DB.matches.length>0||A.length>0;
   app.innerHTML=`
-  <div class="card"><h3>مركز القيادة</h3><div class="grid">
+  ${hasData?`<div class="card"><h3>مركز القيادة</h3><div class="grid">
    <div class="stat"><b>${S.length}</b><i>حصص منفذة</i></div><div class="stat"><b>${P.length}</b><i>لاعبون نشطون</i></div>
    <div class="stat"><b>${att}</b><i>نسبة الحضور</i></div><div class="stat"><b>${DB.drills.length}</b><i>تمارين مسجلة</i></div>
-   <div class="stat"><b>${DB.plans.filter(p=>p.done).length}</b><i>أهداف محققة</i></div><div class="stat"><b>${done.length}</b><i>مباريات مسجلة</i></div></div>
-   ${P.length?'':'<p class="mut">لا توجد بيانات بعد. أضف فريقا ولاعبين لتظهر الإحصاءات الحقيقية. لا تُعرض أرقام وهمية.</p>'}</div>
+   <div class="stat"><b>${DB.plans.filter(p=>p.done).length}</b><i>أهداف محققة</i></div><div class="stat"><b>${done.length}</b><i>مباريات مسجلة</i></div></div></div>`
+  :`<div class="card lv"><h3>ابدأ هنا</h3><p>لسه ما سجلتش فريقك. أضف فريقا ولاعبين وتظهر أرقامك هنا.</p><button onclick="teamForm()">أضف فريق</button></div>`}
   <div class="card"><h3>الحصة القادمة</h3>${next?`<div class="item"><div><b>${esc(next.title)}</b><div class="mut">${next.date} · ${next.dur} د · ${esc(ag(next.age).name)}</div></div><a class="btn sm" href="#/session/${next.id}">فتح</a></div>`:'<p class="mut">لا توجد حصة مجدولة.</p>'}
-   <div class="row"><a class="btn" href="#/builder">+ تصميم حصة</a><a class="btn sec" href="#/players">+ لاعب</a><a class="btn sec" href="#/matches">تحليل مباراة</a></div></div>
-  <div class="card"><h3>الحمل التدريبي (sRPE) آخر 7 أيام</h3><div class="bars" style="margin-bottom:20px">${wk.map(w=>`<div style="height:${w.v/mx*100}%"><span>${w.d}</span></div>`).join('')}</div><div class="mut">مجموع الأسبوع: ${wk.reduce((a,b)=>a+b.v,0)} وحدة (AU). ${DB.loads.length?'':'لا بيانات بعد.'}</div></div>
+   <div class="row"><a class="btn" href="#/builder">+ تصميم حصة</a><a class="btn sec" href="#/players">+ إضافة لاعب</a></div><a class="btn sec" style="display:block;text-align:center;margin-top:8px" href="#/matches">تحليل مباراة</a></div>
+  <div class="card"><h3>الحمل التدريبي (sRPE) آخر 7 أيام</h3>${DB.loads.length?`<div class="bars" style="margin-bottom:20px">${wk.map(w=>`<div style="height:${w.v/mx*100}%"><span>${w.d}</span></div>`).join('')}</div><div class="mut">مجموع الأسبوع: ${wk.reduce((a,b)=>a+b.v,0)} وحدة (AU).</div>`:`<p class="mut">لسه ما فيش حمل مسجل. سجّل شدة الحصة (RPE) بعد أول حصة منفذة، ويظهر هنا حمل الأسبوع ورقم الرتابة.</p><a class="btn sec" style="display:block;text-align:center" href="#/loads">طريقة الحساب</a>`}</div>
   <div class="card"><h3>تنبيهات مهمة</h3>${alerts.length?alerts.map(a=>`<div class="item">${a}</div>`).join(''):'<p class="mut">لا تنبيهات.</p>'}</div>
   <div class="card"><h3>آخر التمارين المستخدمة</h3>${recentDrills().map(d=>`<a class="item" style="color:inherit;text-decoration:none" href="#/drill/${d.id}"><span>${esc(d.ar)}</span><span class="tag">${CATS[d.cat]}</span></a>`).join('')||'<p class="mut">لم تستخدم تمارين في حصص بعد.</p>'}</div>
   <div class="card"><h3>جدول الأسبوع</h3>${DB.sessions.filter(s=>s.date>=today()&&s.date<=daysAhead(7)).sort((a,b)=>a.date.localeCompare(b.date)).map(s=>`<div class="item"><span>${s.date}</span><span>${esc(s.title)}</span></div>`).join('')||'<p class="mut">لا شيء مجدول.</p>'}</div>`};
@@ -221,8 +222,9 @@ V.board=()=>{if(!BD)BD={id:uid('b'),name:'لوحة جديدة',pitch:'f',frames:
  $('#ex').onclick=()=>{if(window.AndroidBridge){AndroidBridge.saveImage((BD.name||'board')+'.png',cv.toDataURL('image/png'));return}const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=(BD.name||'board')+'.png';a.click()};
  $('#nw').onclick=()=>{BD=null;V.board()}};
 /* المزيد */
-V.more=()=>{const items=[['academy','🎓','أكاديمية المدربين'],['youth','🌱','مسارات الناشئين'],['calendar','📅','التقويم'],['loads','📈','الأحمال والتخطيط'],['tests','⏱','مركز الاختبارات'],['matches','⚽','تحليل المباريات'],['videos','🎬','الفيديوهات'],['refs','📚','المراجع'],['ai','🤖','مساعد المدرب'],['settings','⚙','البيانات والإعدادات']];
- app.innerHTML=`<div class="grid">${items.map(i=>`<a class="card" style="text-align:center;text-decoration:none;color:inherit" href="#/${i[0]}"><div style="font-size:32px">${i[1]}</div>${i[2]}</a>`).join('')}</div>`};
+V.more=()=>{const ic2=p=>`<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+ const items=[['academy','<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/>','أكاديمية المدربين'],['youth','<path d="M12 21c4-3 7-6 7-10a4 4 0 0 0-7-2 4 4 0 0 0-7 2c0 4 3 7 7 10z"/>','مسارات الناشئين'],['calendar','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>','التقويم'],['loads','<path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/>','الأحمال والتخطيط'],['tests','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 3h6"/>','مركز الاختبارات'],['matches','<circle cx="12" cy="12" r="9"/><path d="M12 7l3 2-1 3.5h-4L9 9z"/>','تحليل المباريات'],['board','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/>','لوحة الرسم'],['videos','<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M17 10l4-2v8l-4-2"/>','الفيديوهات'],['refs','<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>','المراجع'],['ai','<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 4v3"/>','مساعد المدرب'],['settings','<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>','البيانات والإعدادات']];
+ app.innerHTML=`<div class="grid">${items.map(i=>`<a class="card" style="text-align:center;text-decoration:none;color:inherit" href="#/${i[0]}"><div style="color:var(--pri)">${ic2(i[1])}</div><div style="font-size:.95rem;font-weight:700">${i[2]}</div></a>`).join('')}</div>`};
 
 V.calendar=()=>{const ym=sessionStorage.cm||today().slice(0,7);const [Y,M]=ym.split('-').map(Number);const first=new Date(Y,M-1,1),days=new Date(Y,M,0).getDate();const off=(first.getDay()+1)%7;
  const mk=d=>`${Y}-${String(M).padStart(2,'0')}-${String(d).padStart(2,'0')}`;let cells='';for(let i=0;i<off;i++)cells+='<div></div>';
