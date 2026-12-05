@@ -49,7 +49,7 @@ h3{font-size:1.05rem;color:var(--ink);margin:0 0 8px}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
 .card h3{margin:0 0 8px}
-.lv{border-right:8px solid var(--pri);border-radius:16px}
+.lv{border-top:6px solid var(--pri);border-right:0;border-radius:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .stat{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .stat b{display:block;font-size:22px;color:var(--pri);font-variant-numeric:tabular-nums}
