@@ -914,7 +914,26 @@ window.drillAnim=function(d,uid){
  let ratio=(wM&&hM)?(wM/hM):1.6;ratio=Math.max(0.75,Math.min(2.4,ratio));
  let pw=W-2*pad,ph=pw/ratio;if(ph>H-2*pad-26){ph=H-2*pad-26;pw=ph*ratio}
  const x0=(W-pw)/2,y0=pad,cy=y0+ph/2;
- let s='<svg id="'+uid+'" viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:420px;display:block;margin:0 auto 10px">';
+ // لاعب مجسم مفصلي: رأس وجذع وحوض وأطراف بمفاصل (كتف، كوع، ركبة) وظل أرضي
+ const fig=(px,py,c,sc)=>{
+  const P=(a,b)=>[px+a*sc,py+b*sc];
+  const seg=(a,b,w)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke-width="'+w+'"/>';
+  let g='<g stroke="'+c+'" fill="none" stroke-linecap="round" stroke-linejoin="round">';
+  g+='<ellipse cx="'+px+'" cy="'+(py-0.4*sc)+'" rx="'+(4.8*sc)+'" ry="'+(1.4*sc)+'" fill="#08101f" stroke="none" opacity="0.5"/>';
+  const shL=P(-3.4,-15.2),shR=P(3.4,-15.2),hipL=P(-1.8,-9.6),hipR=P(1.8,-9.6);
+  g+='<path d="M'+shL[0]+','+shL[1]+' L'+shR[0]+','+shR[1]+' L'+hipR[0]+','+hipR[1]+' L'+hipL[0]+','+hipL[1]+' Z" fill="'+c+'" fill-opacity="0.92" stroke="none"/>';
+  g+=seg(P(0,-15.6),P(0,-14.2),2.2*sc);
+  g+=seg(hipL,P(-2.9,-4.9),2.3*sc); g+=seg(P(-2.9,-4.9),P(-2.6,-1.1),2.1*sc);
+  g+=seg(hipR,P(2.9,-4.9),2.3*sc); g+=seg(P(2.9,-4.9),P(2.6,-1.1),2.1*sc);
+  g+=seg(P(-3.6,-0.7),P(-1.9,-0.7),2.3*sc); g+=seg(P(1.9,-0.7),P(3.6,-0.7),2.3*sc);
+  g+=seg(shL,P(-5.0,-10.6),2.1*sc); g+=seg(P(-5.0,-10.6),P(-4.4,-6.8),1.9*sc);
+  g+=seg(shR,P(5.0,-10.6),2.1*sc); g+=seg(P(5.0,-10.6),P(4.4,-6.8),1.9*sc);
+  const hd=P(0,-19.4);
+  g+='<circle cx="'+hd[0]+'" cy="'+hd[1]+'" r="'+(3.1*sc)+'" fill="'+c+'" stroke="none"/>';
+  return g+'</g>'};
+ const rowsMax=Math.max(tA||0,tB||0,1);
+ const fscale=Math.max(0.62,Math.min(1.05,(ph*0.72/Math.max(rowsMax,1))/22));
+ let s='<svg id="'+uid+'" viewBox="0 0 '+W+' '+H+'"  width="100%" style="max-width:420px;display:block;margin:0 auto 10px">';
  s+='<rect x="'+x0+'" y="'+y0+'" width="'+pw+'" height="'+ph+'" fill="none" stroke="#3a4a6b" stroke-width="2"/>';
  s+='<line x1="'+(x0+pw/2)+'" y1="'+y0+'" x2="'+(x0+pw/2)+'" y2="'+(y0+ph)+'" stroke="#3a4a6b" stroke-width="1" stroke-dasharray="4 4"/>';
  s+='<circle cx="'+(x0+pw/2)+'" cy="'+cy+'" r="'+(ph*0.14)+'" fill="none" stroke="#3a4a6b" stroke-width="1"/>';
@@ -945,10 +964,10 @@ window.drillAnim=function(d,uid){
    const px=x0+pw*(base+off);
    arr.push([px,py]);}return arr};
  const A=drawTeam(tA,'#ff8a1f','A'),B=drawTeam(tB,'#e5484d','B');
- const gk=hasGK?[[x0+6,cy]]:[];
- for(const p of A)s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#ff8a1f"/>';
- for(const p of B)s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#e5484d"/>';
- for(const p of gk)s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#e0b34a"/>';
+ const gk=hasGK?[[x0-3,cy]]:[];
+ for(const p of A)s+=fig(p[0],p[1],'#ff8a1f',fscale);
+ for(const p of B)s+=fig(p[0],p[1],'#e5484d',fscale);
+ for(const p of gk)s+=fig(p[0],p[1],'#e0b34a',fscale);
  // الكرة
  const bx=A.length?A[0][0]+8:x0+pw/2,by=A.length?A[0][1]:cy;
  s+='<circle r="3.5" fill="#ffffff"><animate attributeName="cx" values="'+bx+';'+(x0+pw*0.55)+';'+bx+'" dur="4s" repeatCount="indefinite"/><animate attributeName="cy" values="'+by+';'+cy+';'+by+'" dur="4s" repeatCount="indefinite"/></circle>';
