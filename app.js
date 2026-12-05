@@ -6,11 +6,11 @@ const today=(off=0)=>new Date(Date.now()+off*864e5).toISOString().slice(0,10);
 /* قاعدة البيانات المحلية (localStorage) - جداول مترابطة بالمعرفات */
 const TABLES=['teams','players','sessions','drills','attendance','loads','testResults','assessments','matches','matchEvents','boards','plans','videos','progress','notifications','settings'];
 let DB=JSON.parse(localStorage.getItem('fcp_db')||'null');
-if(!DB){DB={};TABLES.forEach(t=>DB[t]=[]);DB.drills=DRILLS.map(d=>({...d,review:true,custom:false}));DB.settings=[{id:'s',role:'head',pin:''}];save()}
+if(!DB){DB={};TABLES.forEach(t=>DB[t]=[]);DB.drills=DRILLS.map(d=>({...d,review:(d.steps||[]).length<10,custom:false}));DB.settings=[{id:'s',role:'head',pin:''}];save()}
 TABLES.forEach(t=>{if(!DB[t])DB[t]=[]});
 LESSONS.push(...LESSONS_MORE);
 if(window.DEEP_LESSONS)LESSONS.forEach(x=>{const d=DEEP_LESSONS[x.t];if(d)Object.assign(x,d)});
-(function(){let ch=0;[...DRILLS,...DRILLS_MORE].forEach(d=>{if(!DB.drills.some(x=>x.id===d.id)){DB.drills.push({...d,review:true,custom:false});ch=1}});DB.drills.forEach(x=>{if(x.custom)return;const sd=[...DRILLS,...DRILLS_MORE].find(d=>d.id===x.id);if(sd&&JSON.stringify(x.steps)+x.src+(x.vid?x.vid.u:'')!==JSON.stringify(sd.steps)+sd.src+(sd.vid?sd.vid.u:'')){Object.assign(x,sd);ch=1}});if(ch)save()})();
+(function(){let ch=0;[...DRILLS,...DRILLS_MORE].forEach(d=>{if(!DB.drills.some(x=>x.id===d.id)){DB.drills.push({...d,review:(d.steps||[]).length<10,custom:false});ch=1}});DB.drills.forEach(x=>{if(x.custom)return;const sd=[...DRILLS,...DRILLS_MORE].find(d=>d.id===x.id);if(sd&&JSON.stringify(x.steps)+x.src+(x.vid?x.vid.u:'')!==JSON.stringify(sd.steps)+sd.src+(sd.vid?sd.vid.u:'')){Object.assign(x,sd);x.review=(sd.steps||[]).length<10;ch=1}});if(ch)save()})();
 function save(){localStorage.setItem('fcp_db',JSON.stringify(DB))}
 const by=(t,id)=>DB[t].find(x=>x.id===id);
 const del=(t,id)=>{DB[t]=DB[t].filter(x=>x.id!==id);save()};
@@ -131,7 +131,7 @@ window.drillForm=(id,copy)=>{const d=by('drills',id)||{};DFROM=copy?id:'';const 
  <button onclick="saveDrill('${copy?'':id||''}',this)">حفظ</button>`)};
 window.saveDrill=(id,b)=>{const s=x=>x.value.split('\n').map(y=>y.trim()).filter(Boolean);if(!f_ar.value.trim())return toast('الاسم مطلوب');const ages=[...f_ages.selectedOptions].map(o=>o.value);if(!ages.length)return toast('اختر فئة عمرية');
  const o={ar:f_ar.value,en:f_en.value,cat:f_cat.value,sec:f_sec.value,ages,goal:f_goal.value,players:f_pl.value,space:f_sp.value,min:+f_min.value||10,gear:f_gear.value,setup:f_setup.value,steps:s(f_steps),points:s(f_pts),errors:s(f_err),easy:s(f_easy),hard:s(f_hard),success:f_suc.value,safety:s(f_saf),custom:true};
- if(id)Object.assign(by('drills',id),o);else{const base=by('drills',DFROM)||{};DB.drills.push({sub:[],level:'متوسط',sets:'',rest:'',coach:'',fix:[],load:'',...base,...o,id:uid('d'),review:true})}save();b.closest('.modal').remove();route()};
+ if(id)Object.assign(by('drills',id),o);else{const base=by('drills',DFROM)||{};DB.drills.push({sub:[],level:'متوسط',sets:'',rest:'',coach:'',fix:[],load:'',...base,...o,id:uid('d'),review:false})}save();b.closest('.modal').remove();route()};
 /* مصمم الحصص */
 let CUR=null;
 V.builder=()=>{
