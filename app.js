@@ -3,6 +3,48 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=p=>p+Math.random().toString(36).slice(2,9);
 const today=(off=0)=>new Date(Date.now()+off*864e5).toISOString().slice(0,10);
+
+/* ===== الأرقام العربية-الهندية =====
+   كل رقم يظهر للمستخدم في الواجهة يتحول ٠١٢٣٤٥٦٧٨٩.
+   حقول الإدخال تبقى ASCII داخليا، وأي شكل يكتبه المستخدم (عربي-هندي أو لاتيني) يتحول ASCII عند القراءة. */
+const ARD='٠١٢٣٤٥٦٧٨٩';
+const toAr=s=>String(s==null?'':s).replace(/[0-9]/g,d=>ARD[+d]);
+const toEn=s=>String(s==null?'':s).replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)-0x06F0));
+const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION']);
+function arabizeText(n){
+  const t=n.nodeValue; if(!t||t.indexOf('0')<0&&!/[0-9]/.test(t))return;
+  const p=n.parentElement; if(!p||SKIP.has(p.tagName))return;
+  if(p.closest&&p.closest('[data-ascii]'))return;
+  if(/[0-9]/.test(t)) n.nodeValue=toAr(t);
+}
+function arabizeAll(root){
+  const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT),buf=[];
+  while(w.nextNode())buf.push(w.currentNode);
+  buf.forEach(arabizeText);
+}
+(function(){
+  const mo=new MutationObserver(ms=>{
+    for(const m of ms){
+      if(m.type==='characterData'){arabizeText(m.target)}
+      else{for(const n of m.addedNodes){
+        if(n.nodeType===3)arabizeText(n);
+        else if(n.nodeType===1)arabizeAll(n);
+      }}
+    }
+  });
+  mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+  document.addEventListener('DOMContentLoaded',()=>arabizeAll());
+  /* أي رقم يكتبه المستخدم بأي شكل: يتحول ASCII داخل الحقل حتى يعمل الحساب */
+  document.addEventListener('input',e=>{
+    const el=e.target;
+    if(!el||(el.tagName!=='INPUT'&&el.tagName!=='TEXTAREA'))return;
+    const v=el.value;
+    if(!/[\u0660-\u0669\u06F0-\u06F9]/.test(v))return;
+    const st=el.selectionStart,en=el.selectionEnd;
+    el.value=toEn(v);
+    try{el.setSelectionRange(st,en)}catch(_){}
+  },true);
+})();
 /* قاعدة البيانات المحلية (localStorage) - جداول مترابطة بالمعرفات */
 const TABLES=['teams','players','sessions','drills','attendance','loads','testResults','assessments','matches','matchEvents','boards','plans','videos','progress','notifications','settings'];
 let DB=JSON.parse(localStorage.getItem('fcp_db')||'null');
@@ -223,12 +265,12 @@ V.board=()=>{if(!BD)BD={id:uid('b'),name:'لوحة جديدة',pitch:'f',frames:
  $('#nw').onclick=()=>{BD=null;V.board()}};
 /* المزيد */
 V.more=()=>{const ic2=p=>`<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
- const items=[['academy','<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/>','أكاديمية المدربين'],['youth','<path d="M12 21c4-3 7-6 7-10a4 4 0 0 0-7-2 4 4 0 0 0-7 2c0 4 3 7 7 10z"/>','مسارات الناشئين'],['calendar','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>','التقويم'],['loads','<path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/>','الأحمال والتخطيط'],['tests','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 3h6"/>','مركز الاختبارات'],['matches','<circle cx="12" cy="12" r="9"/><path d="M12 7l3 2-1 3.5h-4L9 9z"/>','تحليل المباريات'],['board','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/>','لوحة الرسم'],['videos','<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M17 10l4-2v8l-4-2"/>','الفيديوهات'],['refs','<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>','المراجع'],['ai','<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 4v3"/>','مساعد المدرب'],['settings','<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>','البيانات والإعدادات']];
- app.innerHTML=`<div class="grid">${items.map(i=>`<a class="card" style="text-align:center;text-decoration:none;color:inherit" href="#/${i[0]}"><div style="color:var(--pri)">${ic2(i[1])}</div><div style="font-size:.95rem;font-weight:700">${i[2]}</div></a>`).join('')}</div>`};
+ const items=[['academy','<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/>','أكاديمية المدربين'],['youth','<path d="M12 21c4-3 7-6 7-10a4 4 0 0 0-7-2 4 4 0 0 0-7 2c0 4 3 7 7 10z"/>','مسارات الناشئين'],['calendar','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>','التقويم'],['loads','<path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/>','الأحمال'],['tests','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 3h6"/>','مركز الاختبارات'],['matches','<circle cx="12" cy="12" r="9"/><path d="M12 7l3 2-1 3.5h-4L9 9z"/>','تحليل المباريات'],['board','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/>','لوحة الرسم'],['videos','<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M17 10l4-2v8l-4-2"/>','الفيديوهات'],['refs','<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>','المراجع'],['ai','<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 4v3"/>','مساعد المدرب'],['settings','<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>','البيانات والإعدادات']];
+ app.innerHTML=`<div class="grid">${items.map(i=>`<a class="card" style="text-align:center;text-decoration:none;color:inherit" href="#/${i[0]}"><div style="color:var(--pri)">${ic2(i[1])}</div><div style="font-size:.88rem;font-weight:700;white-space:nowrap">${i[2]}</div></a>`).join('')}</div>`};
 
 V.calendar=()=>{const ym=sessionStorage.cm||today().slice(0,7);const [Y,M]=ym.split('-').map(Number);const first=new Date(Y,M-1,1),days=new Date(Y,M,0).getDate();const off=(first.getDay()+1)%7;
  const mk=d=>`${Y}-${String(M).padStart(2,'0')}-${String(d).padStart(2,'0')}`;let cells='';for(let i=0;i<off;i++)cells+='<div></div>';
- for(let d=1;d<=days;d++){const k=mk(d);const ss=DB.sessions.filter(x=>x.date===k),mm=DB.matches.filter(x=>x.date===k);cells+=`<div class="card" style="margin:0;padding:4px;min-height:58px;font-size:10px;${k===today()?'border-color:var(--or)':''}"><b>${d}</b>${ss.map(x=>`<a href="#/session/${x.id}" style="display:block;color:var(--or)">📋 ${esc(x.title.slice(0,10))}</a>`).join('')}${mm.map(x=>`<a href="#/match/${x.id}" style="display:block;color:var(--gold)">⚽ ${esc(x.opp.slice(0,8))}</a>`).join('')}</div>`}
+ for(let d=1;d<=days;d++){const k=mk(d);const ss=DB.sessions.filter(x=>x.date===k),mm=DB.matches.filter(x=>x.date===k);cells+=`<div class="card" style="margin:0;padding:4px;min-height:58px;font-size:10px;${k===today()?'border-color:var(--or)':''}"><b>${d}</b>${ss.map(x=>`<a href="#/session/${x.id}" style="display:block;color:var(--or)"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16"/></svg> ${esc(x.title.slice(0,10))}</a>`).join('')}${mm.map(x=>`<a href="#/match/${x.id}" style="display:block;color:var(--gold)"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px"><circle cx="12" cy="12" r="9"/><path d="M12 7l3.5 2.5-1.3 4h-4.4L8.5 9.5z"/></svg> ${esc(x.opp.slice(0,8))}</a>`).join('')}</div>`}
  const pm=new Date(Y,M-2,1),nm=new Date(Y,M,1),f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
  app.innerHTML=`<div class="card"><div class="row"><button class="sm sec" onclick="sessionStorage.cm='${f(pm)}';V.calendar()">◀</button><b class="fit">${ym}</b><button class="sm sec" onclick="sessionStorage.cm='${f(nm)}';V.calendar()">▶</button></div>
  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px;text-align:center;font-size:11px;color:var(--mut)">${['سبت','أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة'].map(x=>`<div>${x}</div>`).join('')}${cells}</div></div>
