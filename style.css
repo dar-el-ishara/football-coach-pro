@@ -54,10 +54,10 @@ h3{font-size:1.05rem;color:var(--ink);margin:0 0 8px}
 .empty>.card{width:100%;margin:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.grid3 .stat b{font-size:19px}
+.grid3 .stat b{font-size:22px}
 .stat{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .stat b{display:block;font-size:22px;line-height:1.2;color:var(--pri);font-variant-numeric:tabular-nums}
-.stat i{display:block;font-style:normal;font-size:11px;line-height:1.35;color:var(--mut)}
+.stat i{display:block;font-style:normal;font-size:12px;line-height:1.4;color:var(--mut)}
 
 button,.btn{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:10px 16px;min-height:44px;
  font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
@@ -73,15 +73,16 @@ label{font-size:.85rem;color:var(--mut)}
 .row>.fit{flex:0 0 auto}
 .item{display:flex;justify-content:space-between;align-items:center;padding:9px 4px;
  border-bottom:1px solid var(--line);gap:8px}
+.item>div{min-width:0;overflow-wrap:anywhere}
 .item:last-child{border:0}
 .tag{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;
- padding:3px 12px;font-size:.72rem;color:var(--mut);margin:1px}
+ padding:3px 12px;font-size:.82rem;color:var(--mut);margin:1px}
 .rev{border-color:var(--acc);color:var(--acc)}
 .mut{color:var(--mut);font-size:.85rem}
 .chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.8rem}
 .bars{display:flex;gap:6px;align-items:flex-end;height:110px}
 .bars div{flex:1;background:var(--pri);border-radius:6px 6px 0 0;position:relative;min-height:2px}
-.bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10px;color:var(--mut)}
+.bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:14px;color:var(--mut)}
 canvas{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;touch-action:none;display:block}
 .tabs{display:flex;gap:6px;overflow:auto;margin-bottom:10px}
 .tabs button{white-space:nowrap}
