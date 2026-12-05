@@ -7,7 +7,13 @@ const today=(off=0)=>new Date(Date.now()+off*864e5).toISOString().slice(0,10);
 /* ===== الأرقام العربية-الهندية =====
    كل رقم يظهر للمستخدم في الواجهة يتحول ٠١٢٣٤٥٦٧٨٩.
    حقول الإدخال تبقى ASCII داخليا، وأي شكل يكتبه المستخدم (عربي-هندي أو لاتيني) يتحول ASCII عند القراءة. */
-const APPVER='0.67';
+const INTRO={title:'مدرب كرة القدم المحترف',
+ lead:'تطبيق واحد يجمع مكتبة تمارين جاهزة، وتصميم الحصص، ومتابعة اللاعبين والحمل التدريبي. يعمل بدون إنترنت، وبياناتك محفوظة على جهازك.',
+ points:[['التمارين','مكتبة تمارين جاهزة تبحث فيها بحسب الفئة العمرية والهدف.'],
+         ['تصميم الحصة','تجمّع تمرينات في حصة واحدة، ويحسب التطبيق زمنها وحملها.'],
+         ['المتابعة','الحضور والحمل الأسبوعي وملف كل لاعب في مكان واحد.']],
+ cta:'ابدأ'};
+const APPVER='0.68';
 const ARD='٠١٢٣٤٥٦٧٨٩';
 const toAr=s=>String(s==null?'':s).replace(/(\d)\.(\d)/g,'$1\u066B$2').replace(/[0-9]/g,d=>ARD[+d]);
 const toEn=s=>String(s==null?'':s).replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)-0x06F0));
@@ -95,6 +101,7 @@ const NAV=[['home',ic('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/
 const V={};
 function route(){
   const h=(location.hash||'#/home').slice(2).split('/');const r=h[0]||'home';
+  if(!localStorage.getItem('fcp_intro')){V.intro();return}
   $('#nav').innerHTML=NAV.map(n=>`<a href="#/${n[0]}" class="${n[0]===r?'on':''}"><span>${n[1]}</span>${n[2]}</a>`).join('');
   const f=V[r]||V.home;app.innerHTML='';f(h[1],h[2]);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
@@ -283,9 +290,13 @@ V.board=()=>{if(!BD)BD={id:uid('b'),name:'لوحة جديدة',pitch:'f',frames:
  $('#ex').onclick=()=>{if(window.AndroidBridge){AndroidBridge.saveImage((BD.name||'board')+'.png',cv.toDataURL('image/png'));return}const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=(BD.name||'board')+'.png';a.click()};
  $('#nw').onclick=()=>{BD=null;V.board()}};
 /* المزيد */
+V.intro=()=>{$('#nav').innerHTML='';
+ app.innerHTML='<div class="card lv"><h1 style="font-size:1.35rem;margin-top:0">'+INTRO.title+'</h1><p class="lead">'+INTRO.lead+'</p>'+INTRO.points.map(function(p){return '<div class="item"><div><b>'+p[0]+'</b><div class="mut">'+p[1]+'</div></div></div>'}).join('')+'<button style="display:block;width:100%;margin-top:16px" onclick="closeIntro()">'+INTRO.cta+'</button></div>'};
+window.closeIntro=()=>{localStorage.setItem('fcp_intro','1');location.hash='#/home';route()};
+window.showIntro=()=>{V.intro()};
 V.more=()=>{const ic2=p=>`<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
  const items=[['academy','<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/>','أكاديمية المدربين'],['youth','<path d="M12 21c4-3 7-6 7-10a4 4 0 0 0-7-2 4 4 0 0 0-7 2c0 4 3 7 7 10z"/>','مسارات الناشئين'],['calendar','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>','التقويم'],['loads','<path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/>','الأحمال'],['tests','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 3h6"/>','مركز الاختبارات'],['matches','<circle cx="12" cy="12" r="9"/><path d="M12 7l3 2-1 3.5h-4L9 9z"/>','تحليل المباريات'],['board','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/>','لوحة الرسم'],['videos','<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M17 10l4-2v8l-4-2"/>','الفيديوهات'],['refs','<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>','المراجع'],['ai','<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 4v3"/>','مساعد المدرب'],['settings','<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>','البيانات والإعدادات']];
- app.innerHTML=`<div class="grid">${items.map(i=>`<a class="card" style="text-align:center;text-decoration:none;color:inherit" href="#/${i[0]}"><div style="color:var(--pri)">${ic2(i[1])}</div><div style="font-size:.88rem;font-weight:700;white-space:nowrap">${i[2]}</div></a>`).join('')}</div>`};
+ app.innerHTML=`<div class="grid">${items.map(i=>`<a class="card" style="text-align:center;text-decoration:none;color:inherit" href="#/${i[0]}"><div style="color:var(--pri)">${ic2(i[1])}</div><div style="font-size:.88rem;font-weight:700;white-space:nowrap">${i[2]}</div></a>`).join('')}</div><button class="sec" style="display:block;width:100%;margin-top:14px" onclick="showIntro()">ما هذا التطبيق؟</button>`};
 
 V.calendar=()=>{const ym=sessionStorage.cm||today().slice(0,7);const [Y,M]=ym.split('-').map(Number);const first=new Date(Y,M-1,1),days=new Date(Y,M,0).getDate();const off=(first.getDay()+1)%7;
  const mk=d=>`${Y}-${String(M).padStart(2,'0')}-${String(d).padStart(2,'0')}`;let cells='';for(let i=0;i<off;i++)cells+='<div></div>';
