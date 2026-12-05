@@ -11,10 +11,27 @@ const ARD='٠١٢٣٤٥٦٧٨٩';
 const toAr=s=>String(s==null?'':s).replace(/[0-9]/g,d=>ARD[+d]);
 const toEn=s=>String(s==null?'':s).replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)-0x06F0));
 const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION']);
+/* تاريخ عربي-هندي تحت كل حقل تاريخ (منتقي التاريخ الأصلي بيعرض أرقام النظام) */
+const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const cnt=n=>n?toAr(n):'—';
+function arDate(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||''));if(!m)return toAr(iso||'');return toAr(String(+m[3]))+' '+MONTHS_AR[+m[2]-1]+' '+toAr(m[1])}
+function decorateDates(root){
+  (root||document).querySelectorAll('input[type=date]').forEach(i=>{
+    if(i.dataset.dated)return;i.dataset.dated='1';
+    const sp=document.createElement('div');sp.className='mut ar-date';sp.style.cssText='font-size:12px;margin:2px 0 10px;white-space:nowrap';
+    const up=()=>{sp.textContent=i.value?'التاريخ: '+arDate(i.value):''};
+    up();i.addEventListener('input',up);i.addEventListener('change',up);
+    const row=i.closest('.row');
+    (row||i).insertAdjacentElement('afterend',sp);
+  });
+}
+
 function arabizeText(n){
-  const t=n.nodeValue; if(!t||t.indexOf('0')<0&&!/[0-9]/.test(t))return;
+  let t=n.nodeValue; if(!t||t.indexOf('0')<0&&!/[0-9]/.test(t))return;
   const p=n.parentElement; if(!p||SKIP.has(p.tagName))return;
   if(p.closest&&p.closest('[data-ascii]'))return;
+  if(/(^|\D)\d{4}-\d{2}-\d{2}(\D|$)/.test(t)) n.nodeValue=t.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,(m,y,mo,d)=>arDate(m));
+  t=n.nodeValue;
   if(/[0-9]/.test(t)) n.nodeValue=toAr(t);
 }
 function arabizeAll(root){
@@ -28,7 +45,7 @@ function arabizeAll(root){
       if(m.type==='characterData'){arabizeText(m.target)}
       else{for(const n of m.addedNodes){
         if(n.nodeType===3)arabizeText(n);
-        else if(n.nodeType===1)arabizeAll(n);
+        else if(n.nodeType===1){arabizeAll(n);decorateDates(n);}
       }}
     }
   });
@@ -95,9 +112,9 @@ V.home=()=>{
   const hasData=P.length>0||DB.sessions.length>0||DB.matches.length>0||A.length>0;
   app.innerHTML=`
   ${hasData?`<div class="card"><h3>مركز القيادة</h3><div class="grid">
-   <div class="stat"><b>${S.length}</b><i>حصص منفذة</i></div><div class="stat"><b>${P.length}</b><i>لاعبون نشطون</i></div>
+   <div class="stat"><b>${cnt(S.length)}</b><i>حصص منفذة</i></div><div class="stat"><b>${cnt(P.length)}</b><i>لاعبون نشطون</i></div>
    <div class="stat"><b>${att}</b><i>نسبة الحضور</i></div><div class="stat"><b>${DB.drills.length}</b><i>تمارين مسجلة</i></div>
-   <div class="stat"><b>${DB.plans.filter(p=>p.done).length}</b><i>أهداف محققة</i></div><div class="stat"><b>${done.length}</b><i>مباريات مسجلة</i></div></div></div>`
+   <div class="stat"><b>${cnt(DB.plans.filter(p=>p.done).length)}</b><i>أهداف محققة</i></div><div class="stat"><b>${cnt(done.length)}</b><i>مباريات مسجلة</i></div></div></div>`
   :`<div class="card lv"><h3>ابدأ هنا</h3><p>لسه ما سجلتش فريقك. أضف فريقا ولاعبين وتظهر أرقامك هنا.</p><button onclick="teamForm()">أضف فريق</button></div>`}
   <div class="card"><h3>الحصة القادمة</h3>${next?`<div class="item"><div><b>${esc(next.title)}</b><div class="mut">${next.date} · ${next.dur} د · ${esc(ag(next.age).name)}</div></div><a class="btn sm" href="#/session/${next.id}">فتح</a></div>`:'<p class="mut">لا توجد حصة مجدولة.</p>'}
    <div class="row"><a class="btn" href="#/builder">+ تصميم حصة</a><a class="btn sec" href="#/players">+ إضافة لاعب</a></div><a class="btn sec" style="display:block;text-align:center;margin-top:8px" href="#/matches">تحليل مباراة</a></div>
@@ -152,7 +169,8 @@ window.loadForm=(id)=>{modal(`<h3>حمل وحالة اللاعب</h3><div class=
  <div class="row"><div><label>النوم (ساعات)</label><input id="ls" type="number" step=".5"></div><div><label>التعب (1-10)</label><input id="lf" type="number" min="1" max="10"></div><div><label>ألم (0-10)</label><input id="lp" type="number" min="0" max="10"></div></div><label>موضع الألم / ملاحظة</label><input id="ln"><button onclick="if(lr.value===''||!lm.value)return toast('المدة وRPE مطلوبان');DB.loads.push({id:uid('l'),pid:'${id}',date:ld.value,min:+lm.value,rpe:+lr.value,sleep:ls.value,fatigue:+lf.value,pain:+lp.value,note:ln.value});save();this.closest('.modal').remove();route()">حفظ</button>`)};
 V.attendance=()=>{const d=sessionStorage.ad||today(),tf=sessionStorage.at||'';const P=DB.players.filter(p=>!tf||p.team===tf);
 const ids={};P.forEach(p=>ids[p.id]=1);const cut=today(-30);const R=DB.attendance.filter(a=>ids[a.pid]&&a.date>=cut),rp=R.filter(a=>a.status==='p').length,pct=R.length?Math.round(rp/R.length*100)+'%':'—';const T=DB.attendance.filter(a=>ids[a.pid]&&a.date===d),tc={p:0,a:0,e:0};T.forEach(x=>tc[x.status]=(tc[x.status]||0)+1);
-const stat=`<div style="display:flex;gap:8px;margin:8px 0">${[[pct,'حضور 30 يوم'],[tc.p,'حاضر اليوم'],[tc.a,'غائب'],[tc.e,'بعذر']].map(x=>`<div class="stat" style="flex:1"><b>${x[0]}</b><i>${x[1]}</i></div>`).join('')}</div>`;
+const stat=`<div style="display:flex;gap:8px;margin:8px 0">${[[pct,'الشهر'],[cnt(tc.p),'حاضر'],[cnt(tc.a),'غائب'],[cnt(tc.e),'بعذر']].map(x=>`<div class="stat" style="flex:1"><b>${x[0]}</b><i>${x[1]}</i></div>`).join('')}</div>`;
+ if(!DB.players.length){app.innerHTML=`<div class="empty"><div class="card lv"><h3>ابدأ هنا</h3><p>لسه ما ضفتش لاعبين. أضف لاعبين الأول وبعدها تسجّل الحضور بضغطة.</p><button onclick="teamForm()">أضف لاعبين</button></div></div>`;return}
  app.innerHTML=`<div class="card"><h3>تسجيل الحضور</h3><div class="row"><input type="date" id="adt" value="${d}"><select id="atm"><option value="">كل الفرق</option>${opts(DB.teams.map(t=>[t.id,t.name]),tf)}</select></div>${stat}${P.map(p=>{const a=DB.attendance.find(x=>x.pid===p.id&&x.date===d);return`<div class="item"><span>${esc(p.name)}</span><span><button class="sm ${a&&a.status==='p'?'':'sec'}" onclick="mark('${p.id}','${d}','p')">حاضر</button> <button class="sm ${a&&a.status==='a'?'red':'sec'}" onclick="mark('${p.id}','${d}','a')">غائب</button> <button class="sm ${a&&a.status==='e'?'':'sec'}" onclick="mark('${p.id}','${d}','e')">عذر</button></span></div>`}).join('')||'<p class="mut">لا لاعبين.</p>'}</div>`;
  $('#adt').onchange=e=>{sessionStorage.ad=e.target.value;V.attendance()};$('#atm').onchange=e=>{sessionStorage.at=e.target.value;V.attendance()}};
 window.mark=(pid,d,st)=>{DB.attendance=DB.attendance.filter(a=>!(a.pid===pid&&a.date===d));DB.attendance.push({id:uid('at'),pid,date:d,status:st});save();V.attendance()};
@@ -272,6 +290,7 @@ V.calendar=()=>{const ym=sessionStorage.cm||today().slice(0,7);const [Y,M]=ym.sp
  const mk=d=>`${Y}-${String(M).padStart(2,'0')}-${String(d).padStart(2,'0')}`;let cells='';for(let i=0;i<off;i++)cells+='<div></div>';
  for(let d=1;d<=days;d++){const k=mk(d);const ss=DB.sessions.filter(x=>x.date===k),mm=DB.matches.filter(x=>x.date===k);cells+=`<div class="card" style="margin:0;padding:4px;min-height:58px;font-size:10px;${k===today()?'border-color:var(--or)':''}"><b>${d}</b>${ss.map(x=>`<a href="#/session/${x.id}" style="display:block;color:var(--or)"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16"/></svg> ${esc(x.title.slice(0,10))}</a>`).join('')}${mm.map(x=>`<a href="#/match/${x.id}" style="display:block;color:var(--gold)"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px"><circle cx="12" cy="12" r="9"/><path d="M12 7l3.5 2.5-1.3 4h-4.4L8.5 9.5z"/></svg> ${esc(x.opp.slice(0,8))}</a>`).join('')}</div>`}
  const pm=new Date(Y,M-2,1),nm=new Date(Y,M,1),f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+ if(!DB.sessions.length&&!DB.matches.length){app.innerHTML=`<div class="empty"><div class="card lv"><h3>ابدأ هنا</h3><p>لسه ما فيش حصص ولا مباريات. صمّم حصة أو سجّل مباراة، وتظهر هنا على التقويم تلقائيا.</p><button onclick="location.hash='#/builder'">تصميم حصة</button></div></div>`;return}
  app.innerHTML=`<div class="card"><div class="row"><button class="sm sec" onclick="sessionStorage.cm='${f(pm)}';V.calendar()">◀</button><b class="fit">${ym}</b><button class="sm sec" onclick="sessionStorage.cm='${f(nm)}';V.calendar()">▶</button></div>
  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px;text-align:center;font-size:11px;color:var(--mut)">${['سبت','أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة'].map(x=>`<div>${x}</div>`).join('')}${cells}</div></div>
  <div class="card"><h3>إضافة موعد</h3><p class="mut">أنشئ حصة من مصمم الحصص وغيّر تاريخها، أو سجّل مباراة. تظهر هنا تلقائيا.</p><div class="row"><a class="btn" href="#/builder">حصة</a><a class="btn sec" href="#/matches">مباراة</a></div></div>
@@ -283,12 +302,13 @@ V.lesson=i=>{const x=LESSONS[i];if(!x){location.hash='#/academy';return}const wc
  app.innerHTML=`<div class="card"><h1>${esc(x.t)}</h1>${x.secs?`<span class="tag">درس كامل · ${wc} كلمة تقريبا</span>`:'<span class="tag rev">درس أولي مختصر — سيُعمَّق</span>'}${x.b.map(b=>`<p>${esc(b)}</p>`).join('')}${(x.secs||[]).map(sc=>`<h3 style="margin-top:12px">${esc(sc[0])}</h3><p>${esc(sc[1])}</p>`).join('')}${x.ex?`<div style="background:var(--bg2);border-radius:10px;padding:10px;margin-top:10px"><b style="color:var(--gold)">مثال تطبيقي</b><p style="margin:6px 0 0">${esc(x.ex)}</p></div>`:''}${x.src?`<p class="mut" style="font-size:11px;margin-top:10px">المصادر المقروءة فعلا لهذا الدرس: ${esc(x.src)}</p>`:''}</div>${x.terms?`<div class="card"><h3>مصطلحات الدرس</h3>${x.terms.map(t=>`<div class="item"><span><b>${esc(t[0])}</b></span><span class="mut" style="max-width:65%">${esc(t[1])}</span></div>`).join('')}</div>`:''}<div class="card"><h3>اختبار قصير</h3>${x.q.map(q=>`<p>${esc(q[0])}</p>${q[1].map((o,oi)=>`<button class="sec" style="display:block;width:100%;margin:4px 0" onclick="ans(this,${oi===q[2]},${i})">${esc(o)}</button>`).join('')}`).join('')}</div>`};
 window.ans=(b,ok,i)=>{b.style.background=ok?'#14532d':'#7f1d1d';if(ok&&!DB.progress.some(p=>p.id==='L'+i)){DB.progress.push({id:'L'+i,date:today()});save()}toast(ok?'صحيح':'غير صحيح')};
 V.youth=()=>{app.innerHTML=`<div class="warn">مسارات أولية عامة تحتاج مراجعة متخصص قبل الاعتماد عليها.</div>`+AGE_GROUPS.map(g=>{const p=AGEPATHS[g.id];return`<div class="card"><h3>${g.name}</h3><div class="mut">${esc(p.dev)}</div><b>أهداف:</b> ${p.goals.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}<br><b>مهارات:</b> ${p.skills.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}<br><b>بدنيا:</b> ${p.phys.map(esc).join('، ')}<br><b>ألعاب:</b> ${p.games.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}<br><b>تقييمات:</b> ${p.tests.map(esc).join('، ')}<br><b>معايير الانتقال:</b> ${p.next.map(esc).join('، ')}</div>`}).join('')};
-V.loads=()=>{const days=[];for(let i=6;i>=0;i--)days.push(daysAgo(i));const w=days.map(d=>DB.loads.filter(l=>l.date===d).reduce((a,l)=>a+l.rpe*l.min,0));const m=w.reduce((a,b)=>a+b,0)/7,sd=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/7);const mono=sd?m/sd:0;const sum=w.reduce((a,b)=>a+b,0);
+V.loads=()=>{if(!DB.loads.length){app.innerHTML=`<div class="empty"><div class="card lv"><h3>ابدأ هنا</h3><p>لسه ما فيش حمل مسجل. سجّل شدة الحصة (RPE) بعد أول حصة منفذة، ويظهر هنا حمل الأسبوع والرتابة والإجهاد. (sRPE = RPE × الدقائق)</p><button onclick="location.hash='#/players'">أضف لاعب وسجّل حمله</button></div></div>`;return}
+const days=[];for(let i=6;i>=0;i--)days.push(daysAgo(i));const w=days.map(d=>DB.loads.filter(l=>l.date===d).reduce((a,l)=>a+l.rpe*l.min,0));const m=w.reduce((a,b)=>a+b,0)/7,sd=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/7);const mono=sd?m/sd:0;const sum=w.reduce((a,b)=>a+b,0);
  app.innerHTML=`<div class="card"><h3>طريقة الحساب</h3><p class="mut">sRPE (لكل لاعب ولكل حصة) = RPE × الدقائق. حمل الأسبوع = مجموع sRPE. الرتابة = متوسط اليوم ÷ الانحراف المعياري لأيام الأسبوع. الإجهاد = حمل الأسبوع × الرتابة (طريقة Foster). مؤشرات وصفية للمقارنة، ولا تُستخدم وحدها لحكم طبي.</p></div>
- <div class="card"><h3>آخر 7 أيام (كل اللاعبين مجتمعين)</h3><div class="grid"><div class="stat"><b>${sum}</b><i>حمل أسبوعي AU</i></div><div class="stat"><b>${mono.toFixed(2)}</b><i>رتابة</i></div><div class="stat"><b>${Math.round(sum*mono)}</b><i>إجهاد</i></div></div></div>
+ <div class="card"><h3>آخر 7 أيام (كل اللاعبين مجتمعين)</h3>${DB.loads.length?`<div class="grid3"><div class="stat"><b>${cnt(sum)}</b><i>حمل الأسبوع</i></div><div class="stat"><b>${sum?toAr(mono.toFixed(2)):'—'}</b><i>رتابة</i></div><div class="stat"><b>${cnt(Math.round(sum*mono))}</b><i>إجهاد</i></div></div>`:`<p class="mut">لسه ما فيش حمل مسجل. سجّل شدة الحصة (RPE) بعد أول حصة، ويظهر هنا حمل الأسبوع والرتابة والإجهاد.</p><a class="btn" style="display:block;text-align:center" href="#/players">أضف لاعب وسجّل حمله</a>`}</div>
  ${(()=>{const wk=o=>{let s=0;for(let i=o*7;i<o*7+7;i++){const d=daysAgo(i);s+=DB.loads.filter(l=>l.date===d).reduce((a,l)=>a+l.rpe*l.min,0)}return s};const acute=wk(0);let chr=0,n=0;for(let o=1;o<=4;o++){const v=wk(o);if(v>0){chr+=v;n++}}const cav=n?chr/n:0;const ratio=cav?acute/cav:0;const anyData=DB.loads.length>0;
   const per=DB.players.map(p=>{const L=DB.loads.filter(l=>l.pid===p.id&&l.date>=days[0]);const au=L.reduce((a,l)=>a+l.rpe*l.min,0);const last=L.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];return {p,au,last}}).filter(x=>x.au>0).sort((a,b)=>b.au-a.au).slice(0,8);
-  return `<div class="card"><h3>حاد : مزمن (ACWR)</h3>${anyData?`<div class="grid"><div class="stat"><b>${acute}</b><i>حاد (7 أيام)</i></div><div class="stat"><b>${cav?Math.round(cav):'—'}</b><i>مزمن (متوسط أسبوعي)</i></div><div class="stat"><b>${cav?ratio.toFixed(2):'—'}</b><i>النسبة</i></div></div><p class="mut">${n<2?'بيانات أقل من أسبوعين - النسبة غير مستقرة بعد. سجّل أحمالا أطول.':'النسبة مؤشر وصفي فقط لمقارنة هذا الأسبوع بالأسابيع السابقة؛ لا توجد منطقة آمنة ثابتة معتمدة هنا، والقرار لك مع متخصص.'}</p>`:'<p class="mut">سجّل أحمال اللاعبين بعد الحصص لتظهر المؤشرات.</p>'}</div>
+  return `<div class="card"><h3>حاد : مزمن (ACWR)</h3>${anyData?`<div class="grid3"><div class="stat"><b>${acute}</b><i>حاد (7 أيام)</i></div><div class="stat"><b>${cav?Math.round(cav):'—'}</b><i>مزمن (متوسط أسبوعي)</i></div><div class="stat"><b>${cav?ratio.toFixed(2):'—'}</b><i>النسبة</i></div></div><p class="mut">${n<2?'بيانات أقل من أسبوعين - النسبة غير مستقرة بعد. سجّل أحمالا أطول.':'النسبة مؤشر وصفي فقط لمقارنة هذا الأسبوع بالأسابيع السابقة؛ لا توجد منطقة آمنة ثابتة معتمدة هنا، والقرار لك مع متخصص.'}</p>`:'<p class="mut">سجّل أحمال اللاعبين بعد الحصص لتظهر المؤشرات.</p>'}</div>
  <div class="card"><h3>أعلى اللاعبين حملا هذا الأسبوع</h3>${per.length?per.map(x=>`<div class="item"><span><b>${esc(x.p.name)}</b><div class="mut">${x.au} AU${x.last?` · نوم ${x.last.sleep||'?'}/10 · تعب ${x.last.fatigue||'?'}/5 · ألم ${x.last.pain||'?'}/5`:''}</div></span><a class="btn sm sec" href="#/player/${x.p.id}">فتح</a></div>`).join(''):'<p class="mut">لا أحمال مسجلة هذا الأسبوع.</p>'}</div>`})()}
  <div class="card"><h3>التخطيط</h3><div class="row"><select id="pt1">${opts([['prep','إعداد عام'],['prep2','إعداد خاص'],['comp','منافسات'],['trans','انتقال/تعافي']])}</select><input id="pt2" placeholder="هدف الدورة (Mesocycle)"><button class="fit" onclick="if(!pt2.value)return;DB.plans.push({id:uid('pl'),phase:pt1.value,goal:pt2.value,date:today(),done:false,from:pt3.value,to:pt4.value});save();V.loads()">إضافة</button></div><div class="row"><input id="pt3" type="date" title="من"><input id="pt4" type="date" title="إلى"></div>
  ${DB.plans.map(p=>`<div class="item"><span>${{prep:'إعداد عام',prep2:'إعداد خاص',comp:'منافسات',trans:'انتقال/تعافي'}[p.phase]||p.phase}: ${esc(p.goal)} <span class="mut">${p.from||p.date}${p.to?' ← '+p.to:''}</span></span><span><button class="sm sec" onclick="by('plans','${p.id}').done=!by('plans','${p.id}').done;save();V.loads()">${p.done?'✅':'⬜'}</button> <button class="sm red" onclick="del('plans','${p.id}');V.loads()">✕</button></span></div>`).join('')}
