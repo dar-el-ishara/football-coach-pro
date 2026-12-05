@@ -10,7 +10,7 @@ if(!DB){DB={};TABLES.forEach(t=>DB[t]=[]);DB.drills=DRILLS.map(d=>({...d,review:
 TABLES.forEach(t=>{if(!DB[t])DB[t]=[]});
 LESSONS.push(...LESSONS_MORE);
 if(window.DEEP_LESSONS)LESSONS.forEach(x=>{const d=DEEP_LESSONS[x.t];if(d)Object.assign(x,d)});
-(function(){let ch=0;[...DRILLS,...DRILLS_MORE].forEach(d=>{if(!DB.drills.some(x=>x.id===d.id)){DB.drills.push({...d,review:(d.steps||[]).length<10,custom:false});ch=1}});DB.drills.forEach(x=>{if(x.custom)return;const sd=[...DRILLS,...DRILLS_MORE].find(d=>d.id===x.id);if(sd&&JSON.stringify(x.steps)+x.src+(x.vid?x.vid.u:'')!==JSON.stringify(sd.steps)+sd.src+(sd.vid?sd.vid.u:'')){Object.assign(x,sd);x.review=(sd.steps||[]).length<10;ch=1}});if(ch)save()})();
+(function(){let ch=0;[...DRILLS,...DRILLS_MORE].forEach(d=>{if(!DB.drills.some(x=>x.id===d.id)){DB.drills.push({...d,review:(d.steps||[]).length<10,custom:false});ch=1}});DB.drills.forEach(x=>{if(x.custom)return;const sd=[...DRILLS,...DRILLS_MORE].find(d=>d.id===x.id);if(!sd)return;const rv=(sd.steps||[]).length<10;if(x.review!==rv){x.review=rv;ch=1}if(JSON.stringify(x.steps)+x.src+(x.vid?x.vid.u:'')!==JSON.stringify(sd.steps)+sd.src+(sd.vid?sd.vid.u:'')){Object.assign(x,sd);ch=1}});if(ch)save()})();
 function save(){localStorage.setItem('fcp_db',JSON.stringify(DB))}
 const by=(t,id)=>DB[t].find(x=>x.id===id);
 const del=(t,id)=>{DB[t]=DB[t].filter(x=>x.id!==id);save()};
