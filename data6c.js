@@ -899,7 +899,7 @@ window.drillAnim=function(d,uid){
  if(vs){tA=+vs[1];tB=+vs[2];total=tA+tB}
  else if(rg){total=+rg[2];rangeLabel=rg[1]+'–'+rg[2];tA=Math.ceil(total/2);tB=Math.floor(total/2)}
  else{const n=num(d.players,/(\d+)/);if(n){total=n;tA=Math.ceil(n/2);tB=Math.floor(n/2)}}
- const playersLabel=total?(rangeLabel?(rangeLabel+' لاعبا (الرسم بأقصى عدد)'):(total+' لاعبا'+(tA&&tB?(' ('+tA+' ضد '+tB+')'):''))):'العدد غير محدد في البيانات';
+ const playersLabel=total?(rangeLabel?(('من '+rg[1]+' إلى '+rg[2]+' لاعبا (الرسم بأقصى عدد)')):(total+' لاعبا'+(tA&&tB?(' ('+tA+' ضد '+tB+')'):''))):'العدد غير محدد في البيانات';
  // الأقماع
  const WN={'اثنان':2,'اثنين':2,'ثلاثة':3,'ثلاث':3,'أربعة':4,'أربع':4,'خمسة':5,'خمس':5,'ستة':6,'ست':6,'سبعة':7,'سبع':7,'ثمانية':8,'ثمان':8,'تسعة':9,'تسع':9,'عشرة':10,'عشر':10};
  const csrc=(d.gear||'')+' '+(d.setup||'')+' '+((d.steps||[])[0]||'');
@@ -910,11 +910,11 @@ window.drillAnim=function(d,uid){
  const coneLabel=coneNum?(coneNum+' أقماع'):(coneWord?'أقماع (العدد غير مذكور، رُسم 4)':'لا أقماع مذكورة');
  const hasGK=/حارس/.test(txt);
  // لوحة الرسم بنسبة المساحة
- const W=320,H=200,pad=12;
+ const W=320,H=222,pad=12;
  let ratio=(wM&&hM)?(wM/hM):1.6;ratio=Math.max(0.75,Math.min(2.4,ratio));
  let pw=W-2*pad,ph=pw/ratio;if(ph>H-2*pad-26){ph=H-2*pad-26;pw=ph*ratio}
  const x0=(W-pw)/2,y0=pad,cy=y0+ph/2;
- let s='<svg id="'+uid+'" viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:420px;display:block;margin:0 auto">';
+ let s='<svg id="'+uid+'" viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:420px;display:block;margin:0 auto 10px">';
  s+='<rect x="'+x0+'" y="'+y0+'" width="'+pw+'" height="'+ph+'" fill="none" stroke="#3a4a6b" stroke-width="2"/>';
  s+='<line x1="'+(x0+pw/2)+'" y1="'+y0+'" x2="'+(x0+pw/2)+'" y2="'+(y0+ph)+'" stroke="#3a4a6b" stroke-width="1" stroke-dasharray="4 4"/>';
  s+='<circle cx="'+(x0+pw/2)+'" cy="'+cy+'" r="'+(ph*0.14)+'" fill="none" stroke="#3a4a6b" stroke-width="1"/>';
@@ -953,8 +953,8 @@ window.drillAnim=function(d,uid){
  const bx=A.length?A[0][0]+8:x0+pw/2,by=A.length?A[0][1]:cy;
  s+='<circle r="3.5" fill="#ffffff"><animate attributeName="cx" values="'+bx+';'+(x0+pw*0.55)+';'+bx+'" dur="4s" repeatCount="indefinite"/><animate attributeName="cy" values="'+by+';'+cy+';'+by+'" dur="4s" repeatCount="indefinite"/></circle>';
  // النصوص
- s+='<text x="'+(W/2)+'" y="'+(H-14)+'" text-anchor="middle" font-size="10" fill="#c9d4ea" font-family="Arial">'+spaceLabel+' · '+playersLabel+' · '+coneLabel+'</text>';
- s+='<text x="'+(W/2)+'" y="'+(H-3)+'" text-anchor="middle" font-size="8" fill="#8b98b4" font-family="Arial">رسم تخطيطي من بيانات التمرين</text>';
+ s+='<text x="'+(W/2)+'" y="'+(H-30)+'" text-anchor="middle" font-size="10" fill="#c9d4ea" font-family="Arial">'+spaceLabel+' · '+playersLabel+' · '+coneLabel+'</text>';
+ s+='<text x="'+(W/2)+'" y="'+(H-15)+'" text-anchor="middle" font-size="8" fill="#8b98b4" font-family="Arial">رسم تخطيطي من بيانات التمرين</text>';
  s+='</svg>';
  return s};
 })();
@@ -1122,4 +1122,8 @@ const X={'تنظيم اللاعبين واستخدام الأدوات':{secs:[
   'ضع كل ما تحتاجه الحصة في مكان واحد قبل وصول اللاعبين: كيس أقماع، كيس سترات، كرات في شبكة، ولوح صغير للرسم. ثلاث دقائق تجهيز مسبقة توفّر عشر دقائق من عمر الحصة، لأن إعادة تنظيم التمرين وسط اللعب تُفقد اللاعبين التركيز وتُفقدك أنت الزمن. المصدر يربط التنظيم خارج الملعب بالتنظيم داخله، والتجهيز المسبق هو أول حلقة في هذه السلسلة. القاعدة الأخيرة: لا تبدأ تمرينا وأنت تبحث عن أداة، ابدأه وأنت تعرف أين كل شيء.']
 ],terms:[['التجهيز المسبق','وضع كل الأدوات في مكان واحد قبل وصول اللاعبين']],src:' — والتجهيز المسبق جمع عملي على مبدأ المصدر في التنظيم'}};
 if(window.DEEP_LESSONS)for(const k in X){const d=DEEP_LESSONS[k];if(!d)continue;d.secs=(d.secs||[]).concat(X[k].secs);if(X[k].terms.length)d.terms=(d.terms||[]).concat(X[k].terms);if(X[k].src)d.src=(d.src||'')+X[k].src}
+})();
+(function(){
+// إلغاء الرسوم العامة المتشابهة تحت كل خطوة: صفحة التمرين تعرض رسمة واحدة دقيقة مبنية على بيانات التمرين (المساحة واللاعبون والأقماع) بدل رسم آلي متكرر لا يطابق العدد.
+window.stepArt=function(){return ''};
 })();
