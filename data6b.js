@@ -1163,3 +1163,11 @@ if(typeof DRILLS!=='undefined')apply(DRILLS);
 apply(window.DRILLS_MORE);
 window.DEEP_DRILLS_COUNT=(window.DEEP_DRILLS_COUNT||0)+Object.keys(E).length;
 })();
+(function(){
+const V={
+d6:{u:'https://www.youtube.com/watch?v=5Ns2CeqsNEQ',t:'4v2 Rondo Box Drill – Passing & Possession Under Pressure',c:'Samy Ayoub Kassri (يوتيوب)'}
+};
+const apply=arr=>{if(!arr)return;for(const d of arr){const v=V[d.id];if(v)d.vid=v}};
+if(typeof DRILLS!=='undefined')apply(DRILLS);
+apply(window.DRILLS_MORE);
+})();
