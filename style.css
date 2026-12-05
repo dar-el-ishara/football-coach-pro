@@ -104,3 +104,5 @@ summary{font-weight:700;cursor:pointer}
 ol.srcs{padding-right:18px}
 @media print{header,nav,.noprint{display:none!important}body{background:#fff;color:#000}
  .card{border:1px solid #999;background:#fff}.card h3{color:#000}}
+
+.code{font-size:22px;font-weight:800}
