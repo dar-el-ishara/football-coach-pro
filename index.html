@@ -1,5 +1,35 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FOOTBALL COACH PRO</title><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FOOTBALL COACH PRO</title><style>:root{--bg:#0a1228;--bg2:#101c3a;--card:#14234a;--line:#243764;--tx:#e8eefc;--mut:#8ea0c8;--or:#ff8a1f;--gold:#f5c04a;--gr:#ff8a1f;--rd:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;direction:rtl}
+body{padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#0d1836,#0a1228);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:16px;margin:0;flex:1}header small{display:block;color:var(--gold);font-size:10px;letter-spacing:.5px;direction:ltr;text-align:right}
+main{padding:12px;max-width:900px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0d1836;border-top:1px solid var(--line);display:flex;z-index:6}
+nav a{flex:1;text-align:center;padding:8px 2px;color:var(--mut);text-decoration:none;font-size:11px}
+nav a.on{color:var(--or)}nav a span{display:block;font-size:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:14px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.stat{background:var(--bg2);border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:22px;color:var(--or)}.stat i{font-style:normal;font-size:11px;color:var(--mut)}
+button,.btn{background:var(--or);color:#1a0d00;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button.sec,.btn.sec{background:var(--bg2);color:var(--tx);border:1px solid var(--line)}button.red{background:var(--rd);color:#fff}button.sm{padding:5px 9px;font-size:12px}
+input,select,textarea{width:100%;background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;margin:3px 0 8px}
+label{font-size:12px;color:var(--mut)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.fit{flex:0 0 auto}
+.item{display:flex;justify-content:space-between;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);gap:8px}.item:last-child{border:0}
+.tag{display:inline-block;background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:1px 8px;font-size:11px;color:var(--mut);margin:1px}
+.rev{border-color:var(--or);color:var(--or)}
+.mut{color:var(--mut);font-size:12px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:110px}.bars div{flex:1;background:linear-gradient(0deg,var(--or),var(--gold));border-radius:6px 6px 0 0;position:relative;min-height:2px}.bars span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10px;color:var(--mut)}
+canvas{width:100%;background:#101c3a;border-radius:12px;touch-action:none;display:block}
+.tabs{display:flex;gap:6px;overflow:auto;margin-bottom:10px}.tabs button{white-space:nowrap}
+.modal{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}.modal>div{background:var(--bg);width:100%;max-height:90vh;overflow:auto;padding:14px;border-radius:18px 18px 0 0}
+.big{font-size:56px;text-align:center;color:var(--or);font-weight:800}
+.warn{background:#3a2a0a;border:1px solid var(--gold);color:var(--gold);padding:8px;border-radius:10px;font-size:12px;margin-bottom:8px}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}.card h3{color:#000}}
+</style></head><body>
 <header><div style="font-size:26px">⚽</div><h1>FOOTBALL COACH PRO<small>THINK LIKE A COACH. TRAIN LIKE A PROFESSIONAL. DEVELOP EVERY PLAYER.</small></h1><button class="sec sm" onclick="location.hash='#/more'">⚙</button></header>
 <main id="app"></main>
 <nav id="nav"></nav>
-<script src="data.js"></script><script src="data2.js"></script><script src="data3.js"></script><script src="data4.js"></script><script src="data5.js"></script><script src="data6.js"></script><script src="data6b.js"></script><script src="data6c.js"></script><script src="app.js"></script></body></html>
+<script src="bundle-a.js"></script><script src="data6.js"></script><script src="data6b.js"></script><script src="data6c.js"></script><script src="app.js"></script></body></html>
